@@ -17,8 +17,7 @@ interface NavItem {
   template: `
     @if (mode === 'top') {
       <a class="brand" routerLink="/dashboard">
-        <span class="brand-mark">€</span>
-        <span class="brand-name">FindMyFunds</span>
+        <img class="brand-logo" src="assets/findmyfunds-logo.svg" alt="FindMyFunds" />
         @if (demoMode.isDemo) {
           <span class="demo-badge">DEMO</span>
         }
@@ -53,7 +52,7 @@ interface NavItem {
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.6rem;
       text-decoration: none;
       justify-self: start;
       white-space: nowrap;
@@ -61,25 +60,10 @@ interface NavItem {
 
     .brand:hover { text-decoration: none; }
 
-    .brand-mark {
-      width: 30px;
-      height: 30px;
-      background: var(--primary);
-      border-radius: 50%;
-      color: var(--on-primary);
-      font-weight: 700;
-      font-size: 0.9rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .brand-name {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--primary);
-      letter-spacing: -0.02em;
+    .brand-logo {
+      display: block;
+      height: 34px;
+      width: auto;
     }
 
     .nav-items {
@@ -216,7 +200,7 @@ interface NavItem {
     @media (max-width: 743px) {
       .nav-item.top-item { display: none; }
       .exit-demo-btn.top-item { display: none; }
-      .brand-name { font-size: 1.05rem; }
+      .brand-logo { height: 28px; }
     }
   `],
 })

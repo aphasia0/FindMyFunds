@@ -15,7 +15,9 @@ import { ProfileService } from '../../../core/profile.service';
   template: `
     <div class="auth-page">
       <p-card>
-        <div class="auth-logo">FindMyFunds</div>
+        <div class="auth-logo">
+          <img class="logo-img" src="assets/findmyfunds-logo.svg" alt="FindMyFunds" />
+        </div>
         <h2>{{ 'auth.onboarding.title' | translate }}</h2>
         <p class="subtitle">{{ 'auth.onboarding.subtitle' | translate }}</p>
 
@@ -39,9 +41,10 @@ import { ProfileService } from '../../../core/profile.service';
     :host ::ng-deep .p-card { width: 100%; max-width: 440px; }
     :host ::ng-deep .p-card .p-card-body { padding: 2rem; }
     .auth-logo {
-      font-size: 1.5rem; font-weight: 700; color: var(--primary);
-      text-align: center; margin-bottom: 0.5rem; letter-spacing: -0.02em;
+      display: flex; justify-content: center;
+      margin-bottom: 0.75rem;
     }
+    .logo-img { display: block; height: 44px; width: auto; }
     h2 {
       text-align: center; color: var(--ink);
       font-size: 1.375rem; font-weight: 600;

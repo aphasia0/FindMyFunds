@@ -17,8 +17,7 @@ import { AuthService } from '../../../core/auth.service';
     <div class="auth-page">
       <p-card>
         <div class="auth-logo">
-          <span class="logo-mark">€</span>
-          <span class="logo-text">FindMyFunds</span>
+          <img class="logo-img" src="assets/findmyfunds-logo.svg" alt="FindMyFunds" />
         </div>
         <p class="auth-tagline">Traccia il tuo patrimonio, mese per mese</p>
         <h2>{{ 'auth.login.title' | translate }}</h2>
@@ -65,14 +64,9 @@ import { AuthService } from '../../../core/auth.service';
     :host ::ng-deep .p-inputtext { width: 100%; }
     .auth-logo {
       display: flex; align-items: center; justify-content: center;
-      gap: 0.55rem; margin-bottom: 0.35rem;
+      margin-bottom: 0.5rem;
     }
-    .logo-mark {
-      width: 34px; height: 34px; background: var(--primary); border-radius: var(--radius-full);
-      color: var(--on-primary); font-weight: 700; font-size: 1rem;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .logo-text { font-size: 1.5rem; font-weight: 700; color: var(--primary); letter-spacing: -0.02em; }
+    .logo-img { display: block; height: 44px; width: auto; }
     .auth-tagline {
       text-align: center; color: var(--muted); font-size: 0.875rem;
       margin: 0 0 1.5rem;
