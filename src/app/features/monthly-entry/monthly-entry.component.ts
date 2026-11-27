@@ -33,6 +33,9 @@ interface AccountRow {
                       [showIcon]="true" [maxDate]="maxDate"
                       (ngModelChange)="onMonthChange()"
                       styleClass="w-full" />
+        @if (preferredDay >= 27) {
+          <small class="text-muted">{{ 'entry.next_month_hint' | translate }}</small>
+        }
       </div>
       <div class="snapshot-date">
         <span class="text-muted">{{ 'entry.snapshot_date' | translate }}:</span>
@@ -142,7 +145,15 @@ export class MonthlyEntryComponent implements OnInit {
     }
     const profile = await this.profileService.getProfile();
     this.preferredDay = profile.preferred_day;
+    this.selectAccountingMonth(this.entryService.currentAccountingMonth(this.preferredDay));
     await this.load();
+  }
+
+  private selectAccountingMonth(period: { year: number; month: number }) {
+    this.selectedDate = new Date(period.year, period.month - 1, 1);
+    // Allow the current accounting month, which may be the next calendar month
+    // when the snapshot day is 27 or later.
+    this.maxDate = new Date(period.year, period.month, 0);
   }
 
   async onMonthChange() {

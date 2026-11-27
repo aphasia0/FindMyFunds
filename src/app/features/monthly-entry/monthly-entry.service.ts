@@ -6,16 +6,57 @@ import { MonthlySnapshot, SnapshotUpsertData, IncomeTransaction, IncomeFormData 
 import { DemoModeService } from '../../core/demo-mode.service';
 import { DEMO_SNAPSHOTS, DEMO_INCOME } from '../../core/demo-data';
 
+/**
+ * Day of the month from which an entry counts towards the following month.
+ * From the 27th onward the snapshot opens the next accounting month, e.g. the
+ * balance recorded on 27 November is the opening balance of December.
+ */
+const NEXT_MONTH_FROM_DAY = 27;
+
 @Injectable({ providedIn: 'root' })
 export class MonthlyEntryService {
   private supabase = inject(SupabaseService).client;
   private auth = inject(AuthService);
   private demoMode = inject(DemoModeService);
 
+  /**
+   * Date on which the snapshot for the given accounting month is recorded.
+   * When the snapshot day is 27 or later it falls in the previous month:
+   * `computeSnapshotDate(2026, 12, 27)` → `2026-11-27` (December's opening balance).
+   */
   computeSnapshotDate(year: number, month: number, preferredDay: number): string {
-    const mm = String(month).padStart(2, '0');
+    let snapshotYear = year;
+    let snapshotMonth = month;
+
+    if (preferredDay >= NEXT_MONTH_FROM_DAY) {
+      const prev = new Date(year, month - 2, 1);
+      snapshotYear = prev.getFullYear();
+      snapshotMonth = prev.getMonth() + 1;
+    }
+
+    const mm = String(snapshotMonth).padStart(2, '0');
     const dd = String(preferredDay).padStart(2, '0');
-    return `${year}-${mm}-${dd}`;
+    return `${snapshotYear}-${mm}-${dd}`;
+  }
+
+  /**
+   * Accounting month that a given day belongs to. From the snapshot day onward
+   * (only when it is 27 or later) entries count towards the following month,
+   * so on 27 November the default month is December.
+   */
+  currentAccountingMonth(
+    preferredDay: number,
+    today: Date = new Date()
+  ): { year: number; month: number } {
+    const year = today.getFullYear();
+    const month = today.getMonth() + 1;
+    const rollsOver =
+      preferredDay >= NEXT_MONTH_FROM_DAY && today.getDate() >= NEXT_MONTH_FROM_DAY;
+
+    if (!rollsOver) return { year, month };
+
+    const next = new Date(year, month, 1);
+    return { year: next.getFullYear(), month: next.getMonth() + 1 };
   }
 
   async getSnapshotsForMonth(year: number, month: number): Promise<MonthlySnapshot[]> {

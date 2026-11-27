@@ -47,6 +47,7 @@
   "entry": {
     "title": "Inserimento mensile",
     "month": "Mese",
+    "next_month_hint": "Dal 27 in poi i dati vengono conteggiati nel mese successivo.",
     "snapshot_date": "Data snapshot",
     "accounts_section": "Conti",
     "income_section": "Entrate del mese",

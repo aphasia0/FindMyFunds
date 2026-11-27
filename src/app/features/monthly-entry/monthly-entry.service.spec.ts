@@ -23,16 +23,46 @@ describe('MonthlyEntryService', () => {
   });
 
   describe('computeSnapshotDate', () => {
-    it('returns ISO date string YYYY-MM-DD', () => {
-      expect(service.computeSnapshotDate(2026, 6, 27)).toBe('2026-06-27');
+    it('records the snapshot on the previous month when the day is 27 or later', () => {
+      expect(service.computeSnapshotDate(2026, 12, 27)).toBe('2026-11-27');
     });
 
-    it('pads month and day with leading zeros', () => {
+    it('rolls the year back for a January snapshot', () => {
+      expect(service.computeSnapshotDate(2026, 1, 27)).toBe('2025-12-27');
+    });
+
+    it('keeps the same month when the day is before 27', () => {
       expect(service.computeSnapshotDate(2026, 1, 5)).toBe('2026-01-05');
     });
 
-    it('handles month 12', () => {
-      expect(service.computeSnapshotDate(2025, 12, 28)).toBe('2025-12-28');
+    it('treats day 28 as belonging to the next month as well', () => {
+      expect(service.computeSnapshotDate(2025, 12, 28)).toBe('2025-11-28');
+    });
+
+    it('pads month and day with leading zeros', () => {
+      expect(service.computeSnapshotDate(2026, 11, 5)).toBe('2026-11-05');
+    });
+  });
+
+  describe('currentAccountingMonth', () => {
+    it('moves to the next month from the 27th onward', () => {
+      expect(service.currentAccountingMonth(27, new Date(2026, 10, 27)))
+        .toEqual({ year: 2026, month: 12 });
+    });
+
+    it('keeps the current month before the 27th', () => {
+      expect(service.currentAccountingMonth(27, new Date(2026, 10, 26)))
+        .toEqual({ year: 2026, month: 11 });
+    });
+
+    it('rolls over the year in December', () => {
+      expect(service.currentAccountingMonth(27, new Date(2026, 11, 27)))
+        .toEqual({ year: 2027, month: 1 });
+    });
+
+    it('never shifts when the snapshot day is before 27', () => {
+      expect(service.currentAccountingMonth(5, new Date(2026, 10, 27)))
+        .toEqual({ year: 2026, month: 11 });
     });
   });
 });

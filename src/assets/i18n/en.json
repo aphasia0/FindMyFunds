@@ -47,6 +47,7 @@
   "entry": {
     "title": "Monthly Entry",
     "month": "Month",
+    "next_month_hint": "From the 27th onward, data counts towards the next month.",
     "snapshot_date": "Snapshot date",
     "accounts_section": "Accounts",
     "income_section": "Income this month",
