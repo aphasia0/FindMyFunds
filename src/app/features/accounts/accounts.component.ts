@@ -10,6 +10,12 @@ import { DemoModeService } from '../../core/demo-mode.service';
 
 const TYPE_OPTIONS: AccountType[] = ['cash', 'bond', 'etf', 'stock', 'asset'];
 
+interface AccountGroup {
+  type: AccountType;
+  accounts: Account[];
+  total: number;
+}
+
 @Component({
   selector: 'app-accounts',
   standalone: true,
@@ -46,33 +52,50 @@ const TYPE_OPTIONS: AccountType[] = ['cash', 'bond', 'etf', 'stock', 'asset'];
 
     @if (activeAccounts.length === 0) {
       <p class="text-muted">{{ 'accounts.no_accounts' | translate }}</p>
-    } @else if (filteredActiveAccounts.length === 0) {
+    } @else if (accountGroups.length === 0) {
       <p class="text-muted">{{ 'accounts.no_match' | translate }}</p>
-    }
+    } @else {
+      @for (group of accountGroups; track group.type) {
+        <section class="account-group">
+          <button type="button" class="group-header"
+                  [attr.aria-expanded]="!isCollapsed(group.type)"
+                  (click)="toggleGroup(group.type)">
+            <i class="pi group-chevron"
+               [class.pi-chevron-down]="!isCollapsed(group.type)"
+               [class.pi-chevron-right]="isCollapsed(group.type)"></i>
+            <span class="group-dot" [style.background]="'var(--color-' + group.type + ')'"></span>
+            <span class="group-name">{{ ('accounts.types.' + group.type) | translate }}</span>
+            <span class="group-count">{{ group.accounts.length }}</span>
+            <span class="group-total">{{ formatBalance(group.total) }}</span>
+          </button>
 
-    @for (account of filteredActiveAccounts; track account.id) {
-      <div class="fmf-card account-row">
-        <div class="account-info">
-          <span class="account-name">{{ account.name }}</span>
-          <span class="type-badge type-{{ account.type }}">
-            {{ ('accounts.types.' + account.type) | translate }}
-          </span>
-          @if (account.asset_description) {
-            <span class="text-muted">— {{ account.asset_description }}</span>
+          @if (!isCollapsed(group.type)) {
+            <div class="group-body">
+              @for (account of group.accounts; track account.id) {
+                <div class="fmf-card account-row">
+                  <div class="account-info">
+                    <span class="account-name">{{ account.name }}</span>
+                    @if (account.asset_description) {
+                      <span class="text-muted">— {{ account.asset_description }}</span>
+                    }
+                  </div>
+                  <span class="account-balance" [class.negative]="(latestBalances.get(account.id) ?? 0) < 0">
+                    {{ formatBalance(latestBalances.get(account.id)) }}
+                  </span>
+                  @if (!demoMode.isDemo) {
+                    <div class="account-actions">
+                      <p-button icon="pi pi-pencil" [label]="'accounts.edit' | translate"
+                                severity="secondary" size="small" (onClick)="openForm(account)" />
+                      <p-button icon="pi pi-inbox" [label]="'accounts.archive' | translate"
+                                severity="secondary" size="small" (onClick)="openArchiveConfirm(account.id)" />
+                    </div>
+                  }
+                </div>
+              }
+            </div>
           }
-        </div>
-        <span class="account-balance" [class.negative]="(latestBalances.get(account.id) ?? 0) < 0">
-          {{ formatBalance(latestBalances.get(account.id)) }}
-        </span>
-        @if (!demoMode.isDemo) {
-          <div class="account-actions">
-            <p-button icon="pi pi-pencil" [label]="'accounts.edit' | translate"
-                      severity="secondary" size="small" (onClick)="openForm(account)" />
-            <p-button icon="pi pi-inbox" [label]="'accounts.archive' | translate"
-                      severity="secondary" size="small" (onClick)="openArchiveConfirm(account.id)" />
-          </div>
-        }
-      </div>
+        </section>
+      }
     }
 
     @if (archivedAccounts.length > 0) {
@@ -159,19 +182,32 @@ const TYPE_OPTIONS: AccountType[] = ['cash', 'bond', 'etf', 'stock', 'asset'];
     }
     .account-balance.negative { color: var(--negative); }
     .archived { opacity: 0.55; }
-    .type-badge {
-      font-size: 0.75rem; font-weight: 600;
-      padding: 0.2rem 0.6rem;
-      border-radius: var(--radius-full);
-      background: var(--surface-soft); color: var(--muted);
-      border: 1px solid var(--hairline-soft);
-      white-space: nowrap;
+
+    /* Type hierarchy: collapsible groups with nested account cards */
+    .account-group { margin-bottom: 1.5rem; }
+    .group-header {
+      display: flex; align-items: center; gap: 0.6rem; width: 100%;
+      padding: 0.55rem 0.25rem; border: 0; border-bottom: 1px solid var(--hairline-soft);
+      background: transparent; color: var(--ink); cursor: pointer; text-align: left;
     }
-    .type-cash,
-    .type-bond,
-    .type-etf,
-    .type-stock,
-    .type-asset { background: var(--surface-soft); color: var(--muted); }
+    .group-header:hover .group-name { color: var(--primary-active); }
+    .group-chevron { font-size: 0.7rem; width: 0.9rem; color: var(--muted); }
+    .group-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+    .group-name { font-weight: 600; font-size: 0.9375rem; }
+    .group-count {
+      font-size: 0.75rem; font-weight: 600; color: var(--muted);
+      background: var(--surface-soft); border: 1px solid var(--hairline-soft);
+      border-radius: var(--radius-full); padding: 0.05rem 0.45rem;
+    }
+    .group-total {
+      margin-left: auto; font-weight: 600; font-size: 0.9375rem;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .group-body {
+      margin: 0.75rem 0 0 0.45rem; padding-left: 1rem;
+      border-left: 2px solid var(--hairline-soft);
+    }
+
     .dialog-msg { margin: 0; color: var(--body); line-height: 1.55; }
   `],
 })
@@ -184,6 +220,7 @@ export class AccountsComponent implements OnInit {
   latestBalances = new Map<string, number>();
   selectedType: AccountType | null = null;
   typeOptions: AccountType[] = TYPE_OPTIONS;
+  collapsedTypes = new Set<AccountType>();
   formVisible = false;
   editingAccount: Account | null = null;
   archiveDialogVisible = false;
@@ -193,10 +230,32 @@ export class AccountsComponent implements OnInit {
   pendingDeleteId: string | null = null;
   deleting = false;
 
-  get filteredActiveAccounts(): Account[] {
-    return this.selectedType
-      ? this.activeAccounts.filter(a => a.type === this.selectedType)
-      : this.activeAccounts;
+  get accountGroups(): AccountGroup[] {
+    const types = this.selectedType ? [this.selectedType] : this.typeOptions;
+    return types
+      .map(type => {
+        const accounts = this.activeAccounts.filter(a => a.type === type);
+        const total = accounts.reduce(
+          (sum, a) => sum + (this.latestBalances.get(a.id) ?? 0),
+          0
+        );
+        return { type, accounts, total };
+      })
+      .filter(group => group.accounts.length > 0);
+  }
+
+  isCollapsed(type: AccountType): boolean {
+    return this.collapsedTypes.has(type);
+  }
+
+  toggleGroup(type: AccountType) {
+    const next = new Set(this.collapsedTypes);
+    if (next.has(type)) {
+      next.delete(type);
+    } else {
+      next.add(type);
+    }
+    this.collapsedTypes = next;
   }
 
   selectType(type: AccountType | null) {
