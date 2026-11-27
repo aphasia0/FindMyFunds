@@ -12,6 +12,11 @@ import { CompositionBarComponent } from './components/composition-bar/compositio
 const MONTH_LABELS = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 const TYPE_OPTIONS: AccountType[] = ['cash', 'bond', 'etf', 'stock', 'asset'];
 
+interface DashboardAccountGroup {
+  type: AccountType;
+  accounts: Account[];
+}
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -45,11 +50,23 @@ const TYPE_OPTIONS: AccountType[] = ['cash', 'bond', 'etf', 'stock', 'asset'];
       </div>
 
       @if (allAccounts.length > 0) {
-        <div class="selection-row account-row">
-          @for (account of allAccounts; track account.id) {
-            <button type="button" class="filter-chip account-chip" [class.active]="selectedAccountId === account.id" (click)="selectAccount(account.id)">
-              {{ account.name }}
-            </button>
+        <div class="account-groups">
+          @for (group of accountGroups; track group.type) {
+            <div class="account-group">
+              <div class="account-group-label">
+                <span class="group-dot" [style.background]="'var(--color-' + group.type + ')'"></span>
+                {{ ('accounts.types.' + group.type) | translate }}
+              </div>
+              <div class="selection-row">
+                @for (account of group.accounts; track account.id) {
+                  <button type="button" class="filter-chip account-chip"
+                          [class.active]="selectedAccountId === account.id"
+                          (click)="selectAccount(account.id)">
+                    {{ account.name }}
+                  </button>
+                }
+              </div>
+            </div>
           }
         </div>
       }
@@ -115,7 +132,16 @@ const TYPE_OPTIONS: AccountType[] = ['cash', 'bond', 'etf', 'stock', 'asset'];
     .filter-chip.active {
       background: var(--ink); color: #ffffff; border-color: var(--ink);
     }
-    .account-row { margin-top: 0.75rem; }
+    .account-groups {
+      margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.9rem;
+    }
+    .account-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .account-group-label {
+      display: flex; align-items: center; gap: 0.4rem;
+      font-size: 0.7rem; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .group-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
   `],
 })
 export class DashboardComponent implements OnInit {
@@ -141,6 +167,16 @@ export class DashboardComponent implements OnInit {
 
   get selectedAccount(): Account | null {
     return this.allAccounts.find(a => a.id === this.selectedAccountId) ?? null;
+  }
+
+  get accountGroups(): DashboardAccountGroup[] {
+    const types = this.selectedType ? [this.selectedType] : this.typeOptions;
+    return types
+      .map(type => ({
+        type,
+        accounts: this.allAccounts.filter(a => a.type === type),
+      }))
+      .filter(group => group.accounts.length > 0);
   }
 
   get selectionLabel(): string {

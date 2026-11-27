@@ -10,13 +10,21 @@ import { MessageModule } from 'primeng/message';
 import { MonthlyEntryService } from './monthly-entry.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { ProfileService } from '../../core/profile.service';
-import { Account, IncomeFormData } from '../../core/models';
+import { Account, AccountType, IncomeFormData } from '../../core/models';
 import { DemoModeService } from '../../core/demo-mode.service';
 
 interface AccountRow {
   account: Account;
   value: number;
 }
+
+interface AccountRowGroup {
+  type: AccountType;
+  rows: AccountRow[];
+  total: number;
+}
+
+const TYPE_OPTIONS: AccountType[] = ['cash', 'bond', 'etf', 'stock', 'asset'];
 
 @Component({
   selector: 'app-monthly-entry',
@@ -54,17 +62,37 @@ interface AccountRow {
                     [disabled]="demoMode.isDemo"
                     (onClick)="copyFromPreviousMonth()" />
         </div>
-        @for (row of accountRows; track row.account.id) {
-          <div class="account-entry-row">
-            <div class="account-entry-label">
-              <span>{{ row.account.name }}</span>
-              @if (row.account.asset_description) {
-                <span class="text-muted">{{ row.account.asset_description }}</span>
-              }
-            </div>
-            <p-inputNumber [(ngModel)]="row.value" mode="decimal"
-                           [minFractionDigits]="2" [maxFractionDigits]="2"
-                           prefix="€ " styleClass="amount-input" />
+        @for (group of accountGroups; track group.type) {
+          <div class="entry-group">
+            <button type="button" class="entry-group-header"
+                    [attr.aria-expanded]="!isCollapsed(group.type)"
+                    (click)="toggleGroup(group.type)">
+              <i class="pi group-chevron"
+                 [class.pi-chevron-down]="!isCollapsed(group.type)"
+                 [class.pi-chevron-right]="isCollapsed(group.type)"></i>
+              <span class="group-dot" [style.background]="'var(--color-' + group.type + ')'"></span>
+              <span class="entry-group-name">{{ ('accounts.types.' + group.type) | translate }}</span>
+              <span class="entry-group-count">{{ group.rows.length }}</span>
+              <span class="entry-group-total">{{ formatAmount(group.total) }}</span>
+            </button>
+
+            @if (!isCollapsed(group.type)) {
+              <div class="entry-group-body">
+                @for (row of group.rows; track row.account.id) {
+                  <div class="account-entry-row">
+                    <div class="account-entry-label">
+                      <span>{{ row.account.name }}</span>
+                      @if (row.account.asset_description) {
+                        <span class="text-muted">{{ row.account.asset_description }}</span>
+                      }
+                    </div>
+                    <p-inputNumber [(ngModel)]="row.value" mode="decimal"
+                                   [minFractionDigits]="2" [maxFractionDigits]="2"
+                                   prefix="€ " styleClass="amount-input" />
+                  </div>
+                }
+              </div>
+            }
           </div>
         }
       </div>
@@ -104,6 +132,31 @@ interface AccountRow {
     .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem; }
     .section-header .section-title { margin-bottom: 0; }
     .section-title { font-size: 1rem; font-weight: 600; color: var(--ink); margin-bottom: 1rem; }
+
+    /* Accounts grouped by asset type */
+    .entry-group + .entry-group { margin-top: 0.5rem; }
+    .entry-group-header {
+      display: flex; align-items: center; gap: 0.55rem; width: 100%;
+      padding: 0.5rem 0.1rem; border: 0; border-bottom: 1px solid var(--hairline-soft);
+      background: transparent; color: var(--ink); cursor: pointer; text-align: left;
+    }
+    .entry-group-header:hover .entry-group-name { color: var(--primary-active); }
+    .group-chevron { font-size: 0.7rem; width: 0.85rem; color: var(--muted); }
+    .group-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+    .entry-group-name { font-weight: 600; font-size: 0.875rem; }
+    .entry-group-count {
+      font-size: 0.7rem; font-weight: 600; color: var(--muted);
+      background: var(--surface-soft); border: 1px solid var(--hairline-soft);
+      border-radius: var(--radius-full); padding: 0.05rem 0.4rem;
+    }
+    .entry-group-total {
+      margin-left: auto; font-weight: 600; font-size: 0.875rem;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .entry-group-body {
+      margin-left: 0.35rem; padding-left: 0.9rem;
+      border-left: 2px solid var(--hairline-soft);
+    }
     .account-entry-row {
       display: flex; align-items: center; justify-content: space-between;
       padding: 0.65rem 0; border-bottom: 1px solid var(--hairline-soft);
@@ -126,6 +179,7 @@ export class MonthlyEntryComponent implements OnInit {
 
   accountRows: AccountRow[] = [];
   incomeRows: IncomeFormData[] = [];
+  collapsedTypes = new Set<AccountType>();
   noAccounts = false;
   saving = false;
   copying = false;
@@ -162,6 +216,37 @@ export class MonthlyEntryComponent implements OnInit {
 
   private get year() { return this.selectedDate.getFullYear(); }
   private get month() { return this.selectedDate.getMonth() + 1; }
+
+  get accountGroups(): AccountRowGroup[] {
+    return TYPE_OPTIONS
+      .map(type => {
+        const rows = this.accountRows.filter(r => r.account.type === type);
+        const total = rows.reduce((sum, r) => sum + (Number(r.value) || 0), 0);
+        return { type, rows, total };
+      })
+      .filter(group => group.rows.length > 0);
+  }
+
+  isCollapsed(type: AccountType): boolean {
+    return this.collapsedTypes.has(type);
+  }
+
+  toggleGroup(type: AccountType) {
+    const next = new Set(this.collapsedTypes);
+    if (next.has(type)) {
+      next.delete(type);
+    } else {
+      next.add(type);
+    }
+    this.collapsedTypes = next;
+  }
+
+  formatAmount(value: number): string {
+    return '€ ' + value.toLocaleString('it-IT', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
 
   private async load() {
     this.snapshotDate = this.entryService.computeSnapshotDate(this.year, this.month, this.preferredDay);
