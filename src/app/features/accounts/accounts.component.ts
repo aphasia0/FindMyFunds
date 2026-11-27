@@ -5,8 +5,10 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { AccountsService } from './accounts.service';
 import { AccountFormComponent } from './account-form/account-form.component';
-import { Account, AccountFormData } from '../../core/models';
+import { Account, AccountFormData, AccountType } from '../../core/models';
 import { DemoModeService } from '../../core/demo-mode.service';
+
+const TYPE_OPTIONS: AccountType[] = ['cash', 'bond', 'etf', 'stock', 'asset'];
 
 @Component({
   selector: 'app-accounts',
@@ -27,11 +29,28 @@ import { DemoModeService } from '../../core/demo-mode.service';
       </div>
     }
 
-    @if (activeAccounts.length === 0) {
-      <p class="text-muted">{{ 'accounts.no_accounts' | translate }}</p>
+    @if (activeAccounts.length > 0) {
+      <div class="filter-row">
+        <button type="button" class="filter-chip" [class.active]="!selectedType"
+                (click)="selectType(null)">
+          {{ 'accounts.filter_all' | translate }}
+        </button>
+        @for (type of typeOptions; track type) {
+          <button type="button" class="filter-chip" [class.active]="selectedType === type"
+                  (click)="selectType(type)">
+            {{ ('accounts.types.' + type) | translate }}
+          </button>
+        }
+      </div>
     }
 
-    @for (account of activeAccounts; track account.id) {
+    @if (activeAccounts.length === 0) {
+      <p class="text-muted">{{ 'accounts.no_accounts' | translate }}</p>
+    } @else if (filteredActiveAccounts.length === 0) {
+      <p class="text-muted">{{ 'accounts.no_match' | translate }}</p>
+    }
+
+    @for (account of filteredActiveAccounts; track account.id) {
       <div class="fmf-card account-row">
         <div class="account-info">
           <span class="account-name">{{ account.name }}</span>
@@ -104,6 +123,19 @@ import { DemoModeService } from '../../core/demo-mode.service';
   `,
   styles: [`
     .add-row { margin-bottom: 1rem; }
+    .filter-row {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;
+    }
+    .filter-chip {
+      appearance: none; border: 1px solid var(--hairline); background: var(--canvas);
+      color: var(--ink); border-radius: var(--radius-full);
+      padding: 0.45rem 0.85rem; font-size: 0.875rem; font-weight: 500;
+      cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .filter-chip:hover { background: var(--surface-soft); border-color: var(--border-strong); }
+    .filter-chip.active {
+      background: var(--ink); color: #ffffff; border-color: var(--ink);
+    }
     .demo-notice {
       display: flex; align-items: center; gap: 0.6rem;
       background: var(--surface-soft); border: 1px solid var(--hairline);
@@ -150,6 +182,8 @@ export class AccountsComponent implements OnInit {
   activeAccounts: Account[] = [];
   archivedAccounts: Account[] = [];
   latestBalances = new Map<string, number>();
+  selectedType: AccountType | null = null;
+  typeOptions: AccountType[] = TYPE_OPTIONS;
   formVisible = false;
   editingAccount: Account | null = null;
   archiveDialogVisible = false;
@@ -158,6 +192,16 @@ export class AccountsComponent implements OnInit {
   deleteDialogVisible = false;
   pendingDeleteId: string | null = null;
   deleting = false;
+
+  get filteredActiveAccounts(): Account[] {
+    return this.selectedType
+      ? this.activeAccounts.filter(a => a.type === this.selectedType)
+      : this.activeAccounts;
+  }
+
+  selectType(type: AccountType | null) {
+    this.selectedType = this.selectedType === type ? null : type;
+  }
 
   async ngOnInit() {
     await this.load();

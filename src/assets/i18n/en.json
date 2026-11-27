@@ -74,6 +74,8 @@
     "reactivate": "Reactivate",
     "archived_section": "Archived accounts",
     "no_accounts": "No active accounts. Add one!",
+    "no_match": "No accounts for this type.",
+    "filter_all": "All",
     "form": {
       "name": "Account name",
       "name_placeholder": "E.g. Savings account",

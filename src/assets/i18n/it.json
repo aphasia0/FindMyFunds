@@ -74,6 +74,8 @@
     "reactivate": "Riattiva",
     "archived_section": "Conti archiviati",
     "no_accounts": "Nessun conto attivo. Aggiungine uno!",
+    "no_match": "Nessun conto per questa tipologia.",
+    "filter_all": "Tutti",
     "form": {
       "name": "Nome conto",
       "name_placeholder": "Es. Conto BancaIntesa",
